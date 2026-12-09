@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: collection
+      POSTGRES_USER: collection
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - catalog:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U collection"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://collection:${POSTGRES_PASSWORD}@db/collection
+      METRON_API_TOKEN: ${METRON_API_TOKEN:-}
+      OPEN_LIBRARY_CONTACT: ${OPEN_LIBRARY_CONTACT:-}
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - api
+volumes:
+  catalog:
